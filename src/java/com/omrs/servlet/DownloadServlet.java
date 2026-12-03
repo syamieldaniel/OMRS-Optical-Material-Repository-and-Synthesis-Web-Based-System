@@ -1,10 +1,14 @@
 package com.omrs.servlet;
 
+import com.omrs.dao.ExperimentDAO;
 import com.omrs.dao.RepositoryDAO;
+import com.omrs.dao.UserDAO;
+import com.omrs.model.Experiment;
 import com.omrs.model.TestData;
-import java.io.IOException;
+import com.omrs.model.User;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,47 +17,56 @@ import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
 /**
- * Servlet for downloading test data files from experiments
+ * Servlet for downloading test data files from experiments.
  */
 @WebServlet(name = "DownloadServlet", urlPatterns = {"/download/*"})
 public class DownloadServlet extends HttpServlet {
+    private final RepositoryDAO repositoryDAO = new RepositoryDAO();
+    private final ExperimentDAO experimentDAO = new ExperimentDAO();
+    private final UserDAO userDAO = new UserDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        
+
         String pathInfo = request.getPathInfo();
-        // Extract testDataId from either path parameter or query parameter
         String testDataId = null;
-        
-        // Try path parameter first (e.g., /download/TD-001)
+
         if (pathInfo != null && !pathInfo.equals("/")) {
             testDataId = pathInfo.substring(1);
         } else {
-            // Try query parameter (e.g., ?testDataId=TD-001)
             testDataId = request.getParameter("testDataId");
-            // Fallback to file parameter for backward compatibility
             if (testDataId == null) {
                 testDataId = request.getParameter("file");
             }
         }
-        
-        if (testDataId == null || testDataId.isEmpty()) {
+
+        if (testDataId == null || testDataId.trim().isEmpty()) {
             response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Test data ID is required");
             return;
         }
-        
-        // Retrieve test data information from database
-        RepositoryDAO dao = new RepositoryDAO();
-        TestData testData = dao.getTestDataById(testDataId);
+        testDataId = testDataId.trim();
 
+        TestData testData = repositoryDAO.getTestDataById(testDataId);
         if (testData == null) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND, "Test data not found");
             return;
         }
-        
+
+        Experiment experiment = experimentDAO.getById(testData.getExperimentId());
+        if (!canAccessExperimentFile(request, experiment)) {
+            HttpSession session = request.getSession(false);
+            if (session == null || session.getAttribute("user") == null) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication required to access this file.");
+            } else {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "You do not have permission to access this file.");
+            }
+            return;
+        }
+
         String filePath = testData.getFilePath();
         File file = resolveUploadedFile(request, filePath);
 
@@ -61,58 +74,54 @@ public class DownloadServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_NOT_FOUND, "Uploaded file is missing. Ask the student to re-upload the file.");
             return;
         }
-        
+
         try {
-            // Determine content type based on file extension
-            String fileName = testData.getFileName().toLowerCase();
+            String safeFileName = sanitizeFileName(testData.getFileName());
+            String lowerName = safeFileName.toLowerCase();
             String contentType = "application/octet-stream";
             boolean isViewable = false;
-            
-            if (fileName.endsWith(".jpg") || fileName.endsWith(".jpeg")) {
+
+            if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")) {
                 contentType = "image/jpeg";
                 isViewable = true;
-            } else if (fileName.endsWith(".png")) {
+            } else if (lowerName.endsWith(".png")) {
                 contentType = "image/png";
                 isViewable = true;
-            } else if (fileName.endsWith(".gif")) {
+            } else if (lowerName.endsWith(".gif")) {
                 contentType = "image/gif";
                 isViewable = true;
-            } else if (fileName.endsWith(".svg")) {
+            } else if (lowerName.endsWith(".svg")) {
                 contentType = "image/svg+xml";
                 isViewable = true;
-            } else if (fileName.endsWith(".tif") || fileName.endsWith(".tiff")) {
+            } else if (lowerName.endsWith(".tif") || lowerName.endsWith(".tiff")) {
                 contentType = "image/tiff";
                 isViewable = true;
-            } else if (fileName.endsWith(".txt")) {
+            } else if (lowerName.endsWith(".txt")) {
                 contentType = "text/plain";
                 isViewable = true;
-            } else if (fileName.endsWith(".csv")) {
+            } else if (lowerName.endsWith(".csv")) {
                 contentType = "text/csv";
                 isViewable = true;
-            } else if (fileName.endsWith(".dat")) {
+            } else if (lowerName.endsWith(".dat")) {
                 contentType = "text/plain";
                 isViewable = true;
-            } else if (fileName.endsWith(".pdf")) {
+            } else if (lowerName.endsWith(".pdf")) {
                 contentType = "application/pdf";
                 isViewable = true;
             }
-            
-            // Set response headers
+
             response.setContentType(contentType);
-            
-            // Check if this is a view request
+            response.setHeader("X-Content-Type-Options", "nosniff");
+
             String action = request.getParameter("action");
             if ("view".equals(action) && isViewable) {
-                // For viewing, use inline disposition
-                response.setHeader("Content-Disposition", "inline; filename=\"" + testData.getFileName() + "\"");
+                response.setHeader("Content-Disposition", "inline; filename=\"" + safeFileName + "\"");
             } else {
-                // For downloading, use attachment disposition
-                response.setHeader("Content-Disposition", "attachment; filename=\"" + testData.getFileName() + "\"");
+                response.setHeader("Content-Disposition", "attachment; filename=\"" + safeFileName + "\"");
             }
-            
-            response.setContentLength((int) file.length());
 
-            // Write file to response output stream
+            response.setContentLengthLong(file.length());
+
             try (FileInputStream fis = new FileInputStream(file);
                  OutputStream out = response.getOutputStream()) {
                 byte[] buffer = new byte[4096];
@@ -123,9 +132,47 @@ public class DownloadServlet extends HttpServlet {
                 out.flush();
             }
         } catch (IOException e) {
-            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, 
-                "Error downloading file: " + e.getMessage());
+            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                    "Error downloading file: " + e.getMessage());
         }
+    }
+
+    private boolean canAccessExperimentFile(HttpServletRequest request, Experiment experiment) {
+        if (experiment == null) {
+            return false;
+        }
+        if ("APPROVED".equalsIgnoreCase(experiment.getStatus())) {
+            return true;
+        }
+
+        HttpSession session = request.getSession(false);
+        if (session == null || !(session.getAttribute("user") instanceof User)) {
+            return false;
+        }
+
+        User user = (User) session.getAttribute("user");
+        if ("STUDENT".equals(user.getRole())) {
+            String studentId = (String) session.getAttribute("studentId");
+            if (studentId == null) {
+                studentId = userDAO.getStudentId(user.getUserId());
+            }
+            return studentId != null && studentId.equals(experiment.getStudentId());
+        }
+
+        if ("SUPERVISOR".equals(user.getRole())) {
+            Integer assignedSupervisorUserId = userDAO.getSupervisorUserIdByStudent(experiment.getStudentId());
+            return assignedSupervisorUserId != null && assignedSupervisorUserId == user.getUserId();
+        }
+
+        return false;
+    }
+
+    private String sanitizeFileName(String rawName) {
+        if (rawName == null || rawName.trim().isEmpty()) {
+            return "download";
+        }
+        String cleaned = rawName.replaceAll("[\\r\\n\"\\\\/]+", "_").trim();
+        return cleaned.isEmpty() ? "download" : cleaned;
     }
 
     private File resolveUploadedFile(HttpServletRequest request, String storedPath) {
@@ -133,7 +180,10 @@ public class DownloadServlet extends HttpServlet {
             return null;
         }
 
-        String normalized = storedPath.replace("\\", "/");
+        String normalized = storedPath.replace("\\", "/").trim();
+        if (normalized.contains("..")) {
+            return null;
+        }
         String relative = normalized.startsWith("/") ? normalized.substring(1) : normalized;
         List<File> candidates = new ArrayList<>();
 
@@ -148,9 +198,9 @@ public class DownloadServlet extends HttpServlet {
         }
 
         String uploadBase = firstNonBlank(
-                getServletContext().getInitParameter("OMRS_UPLOAD_DIR"),
+                System.getenv("OMRS_UPLOAD_DIR"),
                 System.getProperty("omrs.upload.dir"),
-                System.getenv("OMRS_UPLOAD_DIR"));
+                getServletContext().getInitParameter("OMRS_UPLOAD_DIR"));
         if (uploadBase != null) {
             candidates.add(new File(uploadBase, relative.replaceFirst("^uploads/", "")));
             candidates.add(new File(uploadBase, relative));

@@ -33,6 +33,18 @@ public class LoginServlet extends HttpServlet {
         String role = req.getParameter("role");
         String username = req.getParameter("username");
         String password = req.getParameter("password");
+
+        role = role != null ? role.trim().toUpperCase() : "";
+        username = username != null ? username.trim() : "";
+
+        req.setAttribute("selectedRole", role);
+        req.setAttribute("enteredUsername", username);
+
+        if (role.isEmpty() || username.isEmpty() || password == null || password.isEmpty()) {
+            req.setAttribute("error", "Please select a role and enter both username and password.");
+            req.getRequestDispatcher("/login.jsp").forward(req, resp);
+            return;
+        }
         
         User user = userDAO.login(username, password);
         
@@ -48,12 +60,16 @@ public class LoginServlet extends HttpServlet {
             }
             
             if (!role.equals(user.getRole())) {
-                req.setAttribute("error", "Invalid role for this account.");
+                req.setAttribute("error", "Invalid role selected for this account.");
                 req.getRequestDispatcher("/login.jsp").forward(req, resp);
                 return;
             }
             
-            HttpSession session = req.getSession();
+            HttpSession oldSession = req.getSession(false);
+            if (oldSession != null) {
+                oldSession.invalidate();
+            }
+            HttpSession session = req.getSession(true);
             session.setAttribute("user", user);
             
             if ("STUDENT".equals(user.getRole())) {
@@ -71,7 +87,7 @@ public class LoginServlet extends HttpServlet {
                 resp.sendRedirect("supervisor/dashboard");
             }
         } else {
-            req.setAttribute("error", "Invalid username or password");
+            req.setAttribute("error", "Invalid username or password.");
             req.getRequestDispatcher("/login.jsp").forward(req, resp);
         }
     }

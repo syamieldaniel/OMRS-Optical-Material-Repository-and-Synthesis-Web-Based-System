@@ -63,7 +63,17 @@ public class SupervisorServlet extends HttpServlet {
             
         } else if (path.startsWith("/review/")) {
             String id = path.substring(8);
-            req.setAttribute("experiment", experimentDAO.getById(id));
+            Experiment experiment = experimentDAO.getById(id);
+            if (experiment == null) {
+                resp.sendError(HttpServletResponse.SC_NOT_FOUND, "Experiment not found.");
+                return;
+            }
+            Integer assignedSupervisorUserId = userDAO.getSupervisorUserIdByStudent(experiment.getStudentId());
+            if (assignedSupervisorUserId == null || assignedSupervisorUserId != user.getUserId()) {
+                resp.sendError(HttpServletResponse.SC_FORBIDDEN, "You are not assigned to review this student's experiment.");
+                return;
+            }
+            req.setAttribute("experiment", experiment);
             req.getRequestDispatcher("/pages/supervisor/review.jsp").forward(req, resp);
         } else if (path.startsWith("/student/")) {
             String studentIdentifier = path.substring(9);
@@ -74,6 +84,12 @@ public class SupervisorServlet extends HttpServlet {
                     student = userDAO.getStudentByUserIdAndSupervisor(studentUserId, supervisorId);
                 } else {
                     student = userDAO.getStudentByStudentId(studentIdentifier);
+                    if (student != null) {
+                        Integer assignedSupervisorUserId = userDAO.getSupervisorUserIdByStudent(student.getStudentId());
+                        if (assignedSupervisorUserId == null || assignedSupervisorUserId != user.getUserId()) {
+                            student = null;
+                        }
+                    }
                 }
                 if (student != null && "STUDENT".equals(student.getRole())) {
                     try {
@@ -132,8 +148,18 @@ public class SupervisorServlet extends HttpServlet {
                 
                 Experiment e = experimentDAO.getById(id);
                 if (e == null) {
-                    req.setAttribute("error", "Experiment not found.");
-                    resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard");
+                    resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard?error=notfound");
+                    return;
+                }
+
+                Integer assignedSupervisorUserId = userDAO.getSupervisorUserIdByStudent(e.getStudentId());
+                if (assignedSupervisorUserId == null || assignedSupervisorUserId != user.getUserId()) {
+                    resp.sendError(HttpServletResponse.SC_FORBIDDEN, "You are not authorized to review this experiment.");
+                    return;
+                }
+
+                if (!"approve".equals(action) && !"reject".equals(action)) {
+                    resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard?error=invalidaction");
                     return;
                 }
                 
@@ -144,10 +170,9 @@ public class SupervisorServlet extends HttpServlet {
                 
                 if (success) {
                     notifyStudentAboutReview(e, newStatus, feedback);
-                    resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard?success=true");
+                    resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard?success=true&review=" + action);
                 } else {
-                    req.setAttribute("error", "Failed to update experiment status.");
-                    resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard");
+                    resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard?error=updatefailed");
                 }
             } catch (Exception e) {
                 e.printStackTrace();

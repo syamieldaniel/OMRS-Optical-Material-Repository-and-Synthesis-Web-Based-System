@@ -1,4 +1,81 @@
 <style>
+    * {
+        font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    .status-APPROVED {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        background: rgba(34, 197, 94, 0.14);
+        color: #15803d;
+        border: 1px solid rgba(34, 197, 94, 0.30);
+        font-weight: 700;
+    }
+
+    .status-PENDING {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        background: rgba(245, 158, 11, 0.14);
+        color: #b45309;
+        border: 1px solid rgba(245, 158, 11, 0.32);
+        font-weight: 700;
+    }
+
+    .status-REJECTED {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        background: rgba(239, 68, 68, 0.13);
+        color: #b91c1c;
+        border: 1px solid rgba(239, 68, 68, 0.30);
+        font-weight: 700;
+    }
+
+    .status-DRAFT {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        background: rgba(100, 116, 139, 0.14);
+        color: #334155;
+        border: 1px solid rgba(100, 116, 139, 0.28);
+        font-weight: 700;
+    }
+
+    .omrs-filter-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.45rem 0.9rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #4b5563;
+        background: #ffffff;
+        border: 1px solid rgba(124, 58, 237, 0.18);
+        transition: all 0.18s ease;
+        cursor: pointer;
+    }
+
+    .omrs-filter-pill:hover {
+        border-color: rgba(124, 58, 237, 0.45);
+        color: #5b21b6;
+        background: #faf5ff;
+    }
+
+    .omrs-filter-pill.active {
+        background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+        color: #ffffff;
+        border-color: transparent;
+        box-shadow: 0 6px 16px rgba(124, 58, 237, 0.24);
+    }
+
     .sidebar {
         width: 17rem !important;
         background:

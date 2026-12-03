@@ -1,4 +1,15 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="com.omrs.util.HtmlUtil" %>
+<%
+    String selectedRole = (String) request.getAttribute("selectedRole");
+    if (selectedRole == null) {
+        selectedRole = request.getParameter("role") != null ? request.getParameter("role").trim().toUpperCase() : "";
+    }
+    String enteredUsername = (String) request.getAttribute("enteredUsername");
+    if (enteredUsername == null) {
+        enteredUsername = "";
+    }
+%>
 <!DOCTYPE html>
 <html>
 <head>
@@ -9,7 +20,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        * { font-family: 'Segoe UI', 'Trebuchet MS', sans-serif; box-sizing: border-box; }
+        * { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; box-sizing: border-box; }
         body { background: #f5f1ed; font-size: 15px; line-height: 1.6; color: #111827; }
 
         .auth-page {
@@ -259,7 +270,7 @@
                 <% if (request.getAttribute("error") != null) { %>
                 <div class="bg-red-50 border border-red-300 text-red-700 px-4 py-3 rounded-xl mb-6 flex gap-3">
                     <i class="fas fa-circle-exclamation mt-1"></i>
-                    <span class="text-sm font-semibold"><%= request.getAttribute("error") %></span>
+                    <span class="text-sm font-semibold"><%= HtmlUtil.esc(request.getAttribute("error")) %></span>
                 </div>
                 <% } %>
 
@@ -270,9 +281,9 @@
                             <i class="fas fa-id-badge absolute left-4 top-1/2 -translate-y-1/2 text-purple-500"></i>
                             <select name="role" required class="input-field w-full pl-11 pr-10 py-3 rounded-xl appearance-none">
                                 <option value="">Select your role</option>
-                                <option value="STUDENT">Student</option>
-                                <option value="SUPERVISOR">Supervisor</option>
-                                <option value="RESEARCHER">Researcher</option>
+                                <option value="STUDENT" <%= "STUDENT".equals(selectedRole) ? "selected" : "" %>>Student</option>
+                                <option value="SUPERVISOR" <%= "SUPERVISOR".equals(selectedRole) ? "selected" : "" %>>Supervisor</option>
+                                <option value="RESEARCHER" <%= "RESEARCHER".equals(selectedRole) ? "selected" : "" %>>Researcher</option>
                             </select>
                             <i class="fas fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none text-xs"></i>
                         </div>
@@ -283,6 +294,7 @@
                         <div class="relative">
                             <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-purple-500"></i>
                             <input type="text" name="username" required placeholder="Enter your username"
+                                   value="<%= HtmlUtil.esc(enteredUsername) %>"
                                    class="input-field w-full pl-11 pr-4 py-3 rounded-xl">
                         </div>
                     </div>

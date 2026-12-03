@@ -1,4 +1,4 @@
-<%@ page import="com.omrs.model.User" %>
+<%@ page import="com.omrs.model.User, com.omrs.util.HtmlUtil" %>
 <%
     User sidebarUser = (User) session.getAttribute("user");
     String sidebarRole = sidebarUser != null ? sidebarUser.getRole() : "";
@@ -117,12 +117,12 @@
                 <% if (sidebarUser != null && sidebarUser.getProfilePicture() != null && !sidebarUser.getProfilePicture().trim().isEmpty()) { %>
                 <img src="${pageContext.request.contextPath}<%= sidebarUser.getProfilePicture() %>" alt="Profile picture" class="w-full h-full object-cover">
                 <% } else { %>
-                <span class="text-purple-800 font-bold"><%= sidebarInitial %></span>
+                <span class="text-purple-800 font-bold"><%= HtmlUtil.esc(sidebarInitial) %></span>
                 <% } %>
             </div>
             <div class="flex-1 min-w-0">
-                <p class="text-white text-sm font-semibold truncate"><%= sidebarDisplayName %></p>
-                <p class="text-purple-200 text-xs"><%= sidebarRoleLabel %></p>
+                <p class="text-white text-sm font-semibold truncate"><%= HtmlUtil.esc(sidebarDisplayName) %></p>
+                <p class="text-purple-200 text-xs"><%= HtmlUtil.esc(sidebarRoleLabel) %></p>
             </div>
             <a href="${pageContext.request.contextPath}/logout" class="text-purple-200 hover:text-red-300 transition">
                 <i class="fas fa-sign-out-alt"></i>

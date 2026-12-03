@@ -617,9 +617,14 @@ public class StudentServlet extends HttpServlet {
 
     private String getUploadDirectory(String experimentId) {
         String configuredBase = firstNonBlank(
-                getServletContext().getInitParameter("OMRS_UPLOAD_DIR"),
+                System.getenv("OMRS_UPLOAD_DIR"),
                 System.getProperty("omrs.upload.dir"),
-                System.getenv("OMRS_UPLOAD_DIR"));
+                getServletContext().getInitParameter("OMRS_UPLOAD_DIR"));
+
+        boolean isWindows = System.getProperty("os.name", "").toLowerCase().contains("win");
+        if (isWindows && configuredBase != null && configuredBase.startsWith("/") && !new File(configuredBase).exists()) {
+            configuredBase = null;
+        }
 
         String webUploads = getServletContext().getRealPath("/uploads");
         String homeUploads = System.getProperty("user.home") + File.separator + ".omrs" + File.separator + "uploads";
