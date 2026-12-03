@@ -1,0 +1,14 @@
+.git
+.gitignore
+.agents
+build/
+dist/
+nbproject/
+omrs-angular-app/
+docs/
+web/uploads/
+*.class
+*.war
+*.log
+.env
+{src

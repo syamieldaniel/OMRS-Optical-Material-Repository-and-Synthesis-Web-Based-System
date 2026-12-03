@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: omrs-web
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: OMRS_DB_URL
+        sync: false
+      - key: OMRS_DB_USER
+        sync: false
+      - key: OMRS_DB_PASSWORD
+        sync: false
+      - key: OMRS_UPLOAD_DIR
+        value: /data/uploads
+      - key: GEMINI_API_KEY
+        sync: false
