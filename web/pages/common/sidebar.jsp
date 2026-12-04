@@ -18,7 +18,8 @@
     boolean sidebarSpectrumActive = sidebarPath.startsWith("/spectrum-analyzer");
     boolean sidebarAnalyticsActive = sidebarPath.startsWith("/analytics");
     boolean sidebarSavedActive = sidebarPath.startsWith("/saved-studies");
-    boolean sidebarRepositoryActive = sidebarPath.startsWith("/repository") || sidebarSavedActive;
+    boolean sidebarCompareActive = sidebarPath.startsWith("/compare");
+    boolean sidebarRepositoryActive = sidebarPath.startsWith("/repository") || sidebarSavedActive || sidebarCompareActive;
     boolean sidebarNotificationsActive = sidebarPath.startsWith("/notifications");
     boolean sidebarProfileActive = sidebarPath.startsWith("/profile");
     boolean sidebarLogbookActive = sidebarPath.startsWith("/logbook");
@@ -106,6 +107,7 @@
                     <a href="${pageContext.request.contextPath}/repository/search" onclick="closeMobileSidebar()"><i class="fas fa-search w-4 mr-2"></i>Search</a>
                     <a href="${pageContext.request.contextPath}/repository/public" onclick="closeMobileSidebar()"><i class="fas fa-globe w-4 mr-2"></i>Public Research</a>
                     <a href="${pageContext.request.contextPath}/saved-studies" onclick="closeMobileSidebar()"><i class="fas fa-bookmark w-4 mr-2"></i>Saved Studies</a>
+                    <a href="${pageContext.request.contextPath}/compare" onclick="closeMobileSidebar()"><i class="fas fa-columns w-4 mr-2"></i>Compare Studies</a>
                 </div>
             </div>
 
