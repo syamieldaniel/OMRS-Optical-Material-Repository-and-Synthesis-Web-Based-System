@@ -13,10 +13,13 @@
             : sidebarUser != null ? sidebarUser.getUsername() : "User";
     String sidebarInitial = sidebarDisplayName != null && !sidebarDisplayName.isEmpty() ? sidebarDisplayName.substring(0, 1).toUpperCase() : "?";
     String sidebarRoleLabel = sidebarIsStudent ? "Student" : sidebarIsSupervisor ? "Supervisor" : "Researcher";
-    boolean sidebarRepositoryActive = sidebarPath.startsWith("/repository");
     boolean sidebarLearningActive = sidebarPath.startsWith("/learning");
     boolean sidebarOpticalActive = sidebarPath.startsWith("/optical-constants");
     boolean sidebarSpectrumActive = sidebarPath.startsWith("/spectrum-analyzer");
+    boolean sidebarAnalyticsActive = sidebarPath.startsWith("/analytics");
+    boolean sidebarSavedActive = sidebarPath.startsWith("/saved-studies");
+    boolean sidebarCompareActive = sidebarPath.startsWith("/compare");
+    boolean sidebarRepositoryActive = sidebarPath.startsWith("/repository") || sidebarSavedActive || sidebarCompareActive;
     boolean sidebarNotificationsActive = sidebarPath.startsWith("/notifications");
     boolean sidebarProfileActive = sidebarPath.startsWith("/profile");
     boolean sidebarLogbookActive = sidebarPath.startsWith("/logbook");
@@ -80,6 +83,10 @@
                 <i class="fas fa-chart-line w-5"></i>
                 <span>Spectrum Analyzer</span>
             </a>
+            <a href="${pageContext.request.contextPath}/analytics" class="nav-item <%= sidebarAnalyticsActive ? "active text-white" : "text-purple-100 hover:text-white" %> flex items-center space-x-3 px-4 py-3 rounded-lg" onclick="closeMobileSidebar()">
+                <i class="fas fa-chart-pie w-5"></i>
+                <span>Analytics</span>
+            </a>
 
             <% if (sidebarIsSupervisor) { %>
             <a href="${pageContext.request.contextPath}/supervisor/applications" class="nav-item <%= sidebarPath.startsWith("/supervisor/applications") ? "active text-white" : "text-purple-100 hover:text-white" %> flex items-center space-x-3 px-4 py-3 rounded-lg" onclick="closeMobileSidebar()">
@@ -99,6 +106,8 @@
                     <a href="${pageContext.request.contextPath}/repository/browse" onclick="closeMobileSidebar()"><i class="fas fa-th-large w-4 mr-2"></i>Browse</a>
                     <a href="${pageContext.request.contextPath}/repository/search" onclick="closeMobileSidebar()"><i class="fas fa-search w-4 mr-2"></i>Search</a>
                     <a href="${pageContext.request.contextPath}/repository/public" onclick="closeMobileSidebar()"><i class="fas fa-globe w-4 mr-2"></i>Public Research</a>
+                    <a href="${pageContext.request.contextPath}/saved-studies" onclick="closeMobileSidebar()"><i class="fas fa-bookmark w-4 mr-2"></i>Saved Studies</a>
+                    <a href="${pageContext.request.contextPath}/compare" onclick="closeMobileSidebar()"><i class="fas fa-columns w-4 mr-2"></i>Compare Studies</a>
                 </div>
             </div>
 

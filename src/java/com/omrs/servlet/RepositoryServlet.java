@@ -1,5 +1,6 @@
 package com.omrs.servlet;
 
+import com.omrs.dao.BookmarkDAO;
 import com.omrs.dao.NotificationDAO;
 import com.omrs.dao.RepositoryDAO;
 import com.omrs.model.Experiment;
@@ -28,6 +29,7 @@ public class RepositoryServlet extends HttpServlet {
     
     private RepositoryDAO repositoryDAO = new RepositoryDAO();
     private NotificationDAO notificationDAO = new NotificationDAO();
+    private BookmarkDAO bookmarkDAO = new BookmarkDAO();
     
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -250,6 +252,14 @@ public class RepositoryServlet extends HttpServlet {
         request.setAttribute("experiment", experiment);
         request.setAttribute("relatedExperiments", related);
         request.setAttribute("comments", repositoryDAO.getComments(experimentId));
+
+        HttpSession session = request.getSession(false);
+        boolean isBookmarked = false;
+        if (session != null && session.getAttribute("user") instanceof User) {
+            User currentUser = (User) session.getAttribute("user");
+            isBookmarked = bookmarkDAO.isBookmarked(currentUser.getUserId(), experimentId);
+        }
+        request.setAttribute("isBookmarked", isBookmarked);
         
         request.getRequestDispatcher("/pages/repository/view.jsp").forward(request, response);
     }

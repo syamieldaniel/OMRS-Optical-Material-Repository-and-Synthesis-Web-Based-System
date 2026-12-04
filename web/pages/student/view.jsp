@@ -145,10 +145,16 @@
                     </span>
                     <p class="text-gray-700 text-sm mt-2">Submitted</p>
                     <p class="text-white font-mono"><%= sdf.format(exp.getExperimentDate()) %></p>
-                    <a href="${pageContext.request.contextPath}/experiment/export/<%= exp.getExperimentId() %>"
-                       class="inline-flex items-center mt-3 px-3 py-2 rounded-lg bg-green-500/10 text-green-600 hover:bg-green-500/20 transition-colors text-sm font-semibold">
-                        <i class="fas fa-file-csv mr-2"></i>Export CSV
-                    </a>
+                    <div class="flex flex-wrap justify-end gap-2 mt-3">
+                        <a href="${pageContext.request.contextPath}/experiment/report/<%= exp.getExperimentId() %>"
+                           class="inline-flex items-center px-3 py-2 rounded-lg bg-purple-600 text-white hover:bg-purple-700 transition-colors text-sm font-semibold">
+                            <i class="fas fa-print mr-2"></i>PDF Report
+                        </a>
+                        <a href="${pageContext.request.contextPath}/experiment/export/<%= exp.getExperimentId() %>"
+                           class="inline-flex items-center px-3 py-2 rounded-lg bg-green-500/10 text-green-600 hover:bg-green-500/20 transition-colors text-sm font-semibold">
+                            <i class="fas fa-file-csv mr-2"></i>Export CSV
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>

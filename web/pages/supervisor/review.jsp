@@ -165,10 +165,16 @@
                 <div class="text-right">
                     <p class="text-gray-700 text-sm">Submitted</p>
                     <p class="text-gray-700 font-mono"><%= exp.getExperimentDate() %></p>
-                    <a href="${pageContext.request.contextPath}/experiment/export/<%= exp.getExperimentId() %>"
-                       class="inline-flex items-center mt-3 px-3 py-2 rounded-lg bg-green-500/10 text-green-600 hover:bg-green-500/20 transition-colors text-sm font-semibold">
-                        <i class="fas fa-file-csv mr-2"></i>Export CSV
-                    </a>
+                    <div class="flex flex-wrap justify-end gap-2 mt-3">
+                        <a href="${pageContext.request.contextPath}/experiment/report/<%= exp.getExperimentId() %>"
+                           class="inline-flex items-center px-3 py-2 rounded-lg bg-purple-600 text-white hover:bg-purple-700 transition-colors text-sm font-semibold">
+                            <i class="fas fa-print mr-2"></i>PDF Report
+                        </a>
+                        <a href="${pageContext.request.contextPath}/experiment/export/<%= exp.getExperimentId() %>"
+                           class="inline-flex items-center px-3 py-2 rounded-lg bg-green-500/10 text-green-600 hover:bg-green-500/20 transition-colors text-sm font-semibold">
+                            <i class="fas fa-file-csv mr-2"></i>Export CSV
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -578,12 +584,93 @@
                 </div>
             </div>
             
+            <!-- Quick Review Checklist -->
+            <div class="mb-6 rounded-xl border border-purple-100 bg-purple-50/50 p-4">
+                <p class="text-xs font-bold uppercase tracking-wider text-purple-700 mb-3">
+                    <i class="fas fa-list-check mr-1.5"></i>Supervisor Review Checklist (Optional Aid)
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-gray-800">
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" class="accent-purple-600 rounded">
+                        <span>Clear study objective &amp; variables</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" class="accent-purple-600 rounded">
+                        <span>3-sample conditions clearly documented</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" class="accent-purple-600 rounded">
+                        <span>Characterization evidence / spectra verified</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" class="accent-purple-600 rounded">
+                        <span>Conclusion supported by results</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Quick Feedback Templates -->
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-gray-600">
+                        <i class="fas fa-bolt text-amber-500 mr-1"></i>Quick Feedback Templates
+                    </span>
+                    <button type="button" onclick="clearReviewFeedback()" class="text-xs font-semibold text-gray-500 hover:text-purple-700">Clear text</button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="applyFeedbackTemplate('Well-structured synthesis protocol, clear sample comparison, and valid characterization evidence. Approved for OMRS repository publication.')"
+                            class="px-3 py-1.5 rounded-full text-xs font-semibold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 transition">
+                        <i class="fas fa-check mr-1"></i>Complete Protocol &amp; Data
+                    </button>
+                    <button type="button" onclick="applyFeedbackTemplate('Excellent optical characterization and interpretation of results. Approved.')"
+                            class="px-3 py-1.5 rounded-full text-xs font-semibold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 transition">
+                        <i class="fas fa-check mr-1"></i>Strong Optical Analysis
+                    </button>
+                    <button type="button" onclick="applyFeedbackTemplate('Please attach raw spectral data (.csv/.txt) from UV-Vis or FTIR characterization and re-submit for review.')"
+                            class="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>Missing Raw Spectral Data
+                    </button>
+                    <button type="button" onclick="applyFeedbackTemplate('Please specify exact annealing temperature, concentration, and controlled variables for all three samples.')"
+                            class="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>Clarify Sample Conditions
+                    </button>
+                    <button type="button" onclick="applyFeedbackTemplate('Please expand the conclusion with quantitative comparisons and include replicate count / measurement uncertainty.')"
+                            class="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>Expand Conclusion &amp; Uncertainty
+                    </button>
+                </div>
+            </div>
+
             <div class="mb-6">
-                <label class="block text-gray-700 text-sm font-medium mb-2">Feedback / Comments</label>
-                <textarea name="feedback" rows="4"
+                <div class="flex items-center justify-between mb-2">
+                    <label for="reviewFeedbackTextarea" class="block text-gray-700 text-sm font-medium">Feedback / Comments</label>
+                    <span id="reviewFeedbackCount" class="text-xs text-gray-500 font-mono">0 chars</span>
+                </div>
+                <textarea id="reviewFeedbackTextarea" name="feedback" rows="4" oninput="updateFeedbackCharCount()"
                           class="input-field w-full px-4 py-3 rounded-xl placeholder-gray-600 resize-none"
                           placeholder="Provide feedback to the student (optional for approval, recommended for rejection)..."></textarea>
             </div>
+            <script>
+                function applyFeedbackTemplate(text) {
+                    const box = document.getElementById('reviewFeedbackTextarea');
+                    if (!box) return;
+                    const existing = box.value.trim();
+                    box.value = existing ? (existing + '\n' + text) : text;
+                    updateFeedbackCharCount();
+                    box.focus();
+                }
+                function clearReviewFeedback() {
+                    const box = document.getElementById('reviewFeedbackTextarea');
+                    if (!box) return;
+                    box.value = '';
+                    updateFeedbackCharCount();
+                }
+                function updateFeedbackCharCount() {
+                    const box = document.getElementById('reviewFeedbackTextarea');
+                    const lbl = document.getElementById('reviewFeedbackCount');
+                    if (box && lbl) lbl.textContent = box.value.length + ' chars';
+                }
+            </script>
             
             <!-- Action Buttons -->
             <div class="flex flex-col sm:flex-row gap-4">

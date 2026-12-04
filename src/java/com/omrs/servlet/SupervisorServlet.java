@@ -179,6 +179,50 @@ public class SupervisorServlet extends HttpServlet {
                 req.setAttribute("error", "An error occurred: " + e.getMessage());
                 resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard");
             }
+        } else if ("/batch-review".equals(path)) {
+            try {
+                String[] experimentIds = req.getParameterValues("experimentIds");
+                String action = req.getParameter("action");
+                String feedback = req.getParameter("feedback");
+
+                if (experimentIds == null || experimentIds.length == 0
+                        || (!"approve".equals(action) && !"reject".equals(action))) {
+                    resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard?error=invalidaction");
+                    return;
+                }
+
+                String newStatus = "approve".equals(action) ? "APPROVED" : "REJECTED";
+                int updatedCount = 0;
+
+                for (String rawId : experimentIds) {
+                    if (rawId == null || rawId.trim().isEmpty()) continue;
+                    Experiment exp = experimentDAO.getById(rawId.trim());
+                    if (exp == null) continue;
+
+                    Integer assignedSupervisorUserId = userDAO.getSupervisorUserIdByStudent(exp.getStudentId());
+                    if (assignedSupervisorUserId == null || assignedSupervisorUserId != user.getUserId()) {
+                        continue;
+                    }
+
+                    exp.setStatus(newStatus);
+                    if (feedback != null && !feedback.trim().isEmpty()) {
+                        exp.setFeedback(feedback.trim());
+                    }
+                    if (experimentDAO.update(exp)) {
+                        notifyStudentAboutReview(exp, newStatus, feedback);
+                        updatedCount++;
+                    }
+                }
+
+                if (updatedCount > 0) {
+                    resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard?batchSuccess=true&batchCount=" + updatedCount + "&review=" + action);
+                } else {
+                    resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard?error=updatefailed");
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+                resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard?error=updatefailed");
+            }
         } else {
             resp.sendRedirect(req.getContextPath() + "/supervisor/dashboard");
         }

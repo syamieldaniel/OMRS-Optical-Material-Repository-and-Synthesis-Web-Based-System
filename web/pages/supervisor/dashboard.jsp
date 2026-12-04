@@ -148,6 +148,8 @@
         String reviewSuccess = request.getParameter("success");
         String reviewAction = request.getParameter("review");
         String reviewError = request.getParameter("error");
+        String batchSuccess = request.getParameter("batchSuccess");
+        String batchCount = request.getParameter("batchCount");
     %>
 
     <div class="flex min-h-screen">
@@ -181,7 +183,20 @@
                 <p class="text-gray-600 font-medium">Review student experiments, monitor progress, and manage applications</p>
             </div>
 
-            <% if ("true".equals(reviewSuccess)) { %>
+            <% if ("true".equals(batchSuccess)) { %>
+            <div id="batchToast" class="mb-6 rounded-2xl border border-green-200 bg-green-50 px-5 py-4 flex items-center justify-between gap-4 text-green-800">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-check-double text-green-600 text-lg"></i>
+                    <span class="text-sm font-semibold">
+                        Batch review complete: <%= HtmlUtil.esc(batchCount != null ? batchCount : "0") %> experiment(s)
+                        <%= "approve".equals(reviewAction) ? "approved and published." : "marked for revision." %> Students have been notified.
+                    </span>
+                </div>
+                <button type="button" onclick="document.getElementById('batchToast').remove()" class="text-green-700 hover:text-green-900">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <% } else if ("true".equals(reviewSuccess)) { %>
             <div id="reviewToast" class="mb-6 rounded-2xl border border-green-200 bg-green-50 px-5 py-4 flex items-center justify-between gap-4 text-green-800">
                 <div class="flex items-center gap-3">
                     <i class="fas fa-check-circle text-green-600 text-lg"></i>
@@ -282,9 +297,48 @@
                 </div>
             </div>
 
+            <!-- Batch Review Form & Floating Toolbar -->
+            <form id="batchReviewForm" action="${pageContext.request.contextPath}/supervisor/batch-review" method="POST">
+            <% if (expPending > 0) { %>
+            <div id="batchReviewBar" class="hidden glass rounded-2xl p-4 mb-5 border-2 border-purple-400 bg-purple-50/90">
+                <div class="flex flex-col xl:flex-row xl:items-center gap-3">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span id="batchSelectedCount" class="px-3 py-1 rounded-full bg-purple-700 text-white text-xs font-bold">0 selected</span>
+                        <button type="button" onclick="clearBatchSelection()" class="text-xs font-semibold text-purple-700 hover:underline">Clear</button>
+                    </div>
+                    <select id="batchTemplateSelect" onchange="applyBatchTemplate(this.value)" class="px-3 py-2 rounded-xl bg-white border border-purple-200 text-xs font-semibold text-gray-800">
+                        <option value="">Quick feedback template...</option>
+                        <option value="Well-structured synthesis protocol and valid characterization data. Approved for repository publication.">Approve: Complete Protocol &amp; Data</option>
+                        <option value="Excellent optical characterization and analysis. Approved.">Approve: Strong Optical Analysis</option>
+                        <option value="Please attach raw spectral data (.csv/.txt) and re-submit for review.">Revision: Missing Raw Spectra</option>
+                        <option value="Please clarify sample conditions and controlled variables before re-submitting.">Revision: Clarify Sample Conditions</option>
+                    </select>
+                    <input type="text" id="batchFeedbackInput" name="feedback" placeholder="Optional shared feedback for selected experiments..."
+                           class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-purple-200 text-xs text-gray-900 focus:outline-none focus:border-purple-500">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="submit" name="action" value="approve"
+                                onclick="return confirmBatchAction('approve')"
+                                class="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+                            <i class="fas fa-check-double"></i>Batch Approve
+                        </button>
+                        <button type="submit" name="action" value="reject"
+                                onclick="return confirmBatchAction('reject')"
+                                class="px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                            <i class="fas fa-rotate-left"></i>Batch Revision
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <% } %>
+
             <div class="glass rounded-2xl overflow-hidden review-list">
                 <div class="review-header grid grid-cols-[minmax(170px,1.05fr)_minmax(230px,1.45fr)_minmax(150px,0.9fr)_minmax(110px,0.7fr)_minmax(105px,0.65fr)_auto] gap-5 px-6 py-4 border-b border-purple-200 bg-purple-50/60">
-                    <span class="review-label">Student</span>
+                    <span class="review-label inline-flex items-center gap-2">
+                        <% if (expPending > 0) { %>
+                        <input type="checkbox" id="selectAllPendingBox" onchange="toggleSelectAllPending(this.checked)" title="Select all visible pending experiments" class="accent-purple-600 w-4 h-4 rounded cursor-pointer">
+                        <% } %>
+                        Student
+                    </span>
                     <span class="review-label">Experiment</span>
                     <span class="review-label">Material</span>
                     <span class="review-label">Date</span>
@@ -308,6 +362,12 @@
                      data-status="<%= HtmlUtil.esc(status) %>"
                      data-search="<%= HtmlUtil.esc(searchIndex) %>">
                     <div class="flex items-center gap-3 min-w-0">
+                        <% if (needsReview) { %>
+                        <input type="checkbox" name="experimentIds" value="<%= HtmlUtil.esc(expIdText) %>"
+                               onchange="updateBatchBar()"
+                               class="batch-pending-checkbox accent-purple-600 w-4 h-4 rounded shrink-0 cursor-pointer"
+                               title="Select for batch review">
+                        <% } %>
                         <div class="w-11 h-11 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-sm">
                             <span class="text-white text-sm font-bold"><%= HtmlUtil.esc(studentName.substring(0, 1).toUpperCase()) %></span>
                         </div>
@@ -359,6 +419,7 @@
                 </div>
                 <% } %>
             </div>
+            </form>
         </main>
     </div>
 
@@ -459,6 +520,42 @@
             const searchInput = document.getElementById('reviewSearchInput');
             if (searchInput) searchInput.value = '';
             setReviewFilter('ALL');
+        }
+
+        function updateBatchBar() {
+            const boxes = document.querySelectorAll('.batch-pending-checkbox:checked');
+            const bar = document.getElementById('batchReviewBar');
+            const label = document.getElementById('batchSelectedCount');
+            if (bar) bar.classList.toggle('hidden', boxes.length === 0);
+            if (label) label.textContent = boxes.length + ' selected';
+        }
+
+        function toggleSelectAllPending(checked) {
+            document.querySelectorAll('.review-item').forEach(function(item) {
+                if (item.style.display === 'none') return;
+                const box = item.querySelector('.batch-pending-checkbox');
+                if (box) box.checked = checked;
+            });
+            updateBatchBar();
+        }
+
+        function clearBatchSelection() {
+            document.querySelectorAll('.batch-pending-checkbox').forEach(function(box) { box.checked = false; });
+            const allBox = document.getElementById('selectAllPendingBox');
+            if (allBox) allBox.checked = false;
+            updateBatchBar();
+        }
+
+        function applyBatchTemplate(val) {
+            const input = document.getElementById('batchFeedbackInput');
+            if (input && val) input.value = val;
+        }
+
+        function confirmBatchAction(action) {
+            const count = document.querySelectorAll('.batch-pending-checkbox:checked').length;
+            if (count === 0) return false;
+            const verb = action === 'approve' ? 'approve' : 'request revisions on';
+            return confirm('Are you sure you want to ' + verb + ' ' + count + ' selected experiment(s)?');
         }
 
         const reviewSearchInput = document.getElementById('reviewSearchInput');
