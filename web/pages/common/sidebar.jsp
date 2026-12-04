@@ -16,6 +16,7 @@
     boolean sidebarRepositoryActive = sidebarPath.startsWith("/repository");
     boolean sidebarLearningActive = sidebarPath.startsWith("/learning");
     boolean sidebarOpticalActive = sidebarPath.startsWith("/optical-constants");
+    boolean sidebarSpectrumActive = sidebarPath.startsWith("/spectrum-analyzer");
     boolean sidebarNotificationsActive = sidebarPath.startsWith("/notifications");
     boolean sidebarProfileActive = sidebarPath.startsWith("/profile");
     boolean sidebarLogbookActive = sidebarPath.startsWith("/logbook");
@@ -74,6 +75,10 @@
             <a href="${pageContext.request.contextPath}/optical-constants" class="nav-item <%= sidebarOpticalActive ? "active text-white" : "text-purple-100 hover:text-white" %> flex items-center space-x-3 px-4 py-3 rounded-lg" onclick="closeMobileSidebar()">
                 <i class="fas fa-wave-square w-5"></i>
                 <span>Optical Constants</span>
+            </a>
+            <a href="${pageContext.request.contextPath}/spectrum-analyzer" class="nav-item <%= sidebarSpectrumActive ? "active text-white" : "text-purple-100 hover:text-white" %> flex items-center space-x-3 px-4 py-3 rounded-lg" onclick="closeMobileSidebar()">
+                <i class="fas fa-chart-line w-5"></i>
+                <span>Spectrum Analyzer</span>
             </a>
 
             <% if (sidebarIsSupervisor) { %>

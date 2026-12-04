@@ -404,6 +404,10 @@
                                 </div>
                             <% } else if (isText) { %>
                                 <div class="mt-4 border-t border-gray-200 pt-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                        <span class="text-xs font-semibold text-gray-600"><i class="fas fa-table mr-1 text-purple-600"></i>Raw Data Preview</span>
+                                        <a href="${pageContext.request.contextPath}/spectrum-analyzer?testDataId=<%= td.getTestDataId() %>" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"><i class="fas fa-chart-line"></i>Analyze Spectrum &amp; Band Gap</a>
+                                    </div>
                                     <div class="bg-gray-50 rounded-lg p-4 max-h-96 overflow-auto">
                                         <pre id="content-<%= td.getTestDataId() %>" class="text-xs text-gray-800 whitespace-pre-wrap font-mono">
                                             <i class="fas fa-spinner fa-spin mr-2"></i>Loading content...

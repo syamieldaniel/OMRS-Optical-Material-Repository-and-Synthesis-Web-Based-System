@@ -490,6 +490,12 @@
                             </div>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <% if (isText) { %>
+                            <a href="${pageContext.request.contextPath}/spectrum-analyzer?testDataId=<%= file.getTestDataId() %>"
+                               class="px-3 py-2 rounded-lg bg-purple-600 text-white hover:bg-purple-700 transition-colors text-sm font-semibold inline-flex items-center">
+                                <i class="fas fa-chart-line mr-2"></i>Analyze Spectrum
+                            </a>
+                            <% } %>
                             <% if (isImage || isText || isPdf) { %>
                             <a href="<%= viewUrl %>" target="_blank" rel="noopener"
                                class="px-3 py-2 rounded-lg bg-purple-100 text-purple-700 hover:bg-purple-200 transition-colors text-sm font-semibold inline-flex items-center">
