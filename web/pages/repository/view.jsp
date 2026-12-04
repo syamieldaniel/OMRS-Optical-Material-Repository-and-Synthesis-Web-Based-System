@@ -509,20 +509,141 @@
                 <!-- Sidebar -->
                 <div class="space-y-6">
 
-                <!-- Citation Card -->
-                <div class="glass-card rounded-2xl p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                        <i class="fas fa-quote-left mr-2 text-purple-400"></i>Cite This Data
+                <!-- Study Actions & Bookmark Card -->
+                <%
+                    boolean studyBookmarked = Boolean.TRUE.equals(request.getAttribute("isBookmarked"));
+                    String citeAuthor = experiment.getStudentName() != null ? experiment.getStudentName() : "Unknown Researcher";
+                    String citeTitle = experiment.getTitle() != null ? experiment.getTitle() : "Untitled Experiment";
+                    String citeDate = experiment.getExperimentDate() != null ? String.valueOf(experiment.getExperimentDate()) : "2026";
+                    String citeYear = citeDate.length() >= 4 ? citeDate.substring(0, 4) : "2026";
+                    String citeMat = experiment.getMaterialType() != null ? experiment.getMaterialType() : "Optical Material";
+                    String citeId = experiment.getExperimentId() != null ? experiment.getExperimentId() : "";
+                %>
+                <div class="glass-card rounded-2xl p-6 space-y-3">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-2 flex items-center">
+                        <i class="fas fa-toolbox mr-2 text-purple-600"></i>Study Actions
                     </h3>
-                    <div class="bg-gray-900 rounded-xl p-4 text-white text-xs leading-relaxed">
-                        <%= experiment.getStudentName() != null ? experiment.getStudentName() : "Unknown" %>, 
-                        "<%= experiment.getTitle() %>", 
-                        OMRS Repository, 
-                        Universiti Malaysia Terengganu, 
-                        <%= experiment.getExperimentDate() %>, 
-                        ID: <%= experiment.getExperimentId() %>
-                    </div>
+                    <button type="button" id="bookmarkStudyBtn"
+                            onclick="toggleStudyBookmark('<%= com.omrs.util.HtmlUtil.esc(citeId) %>')"
+                            class="w-full px-4 py-2.5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition <%= studyBookmarked ? "bg-amber-100 text-amber-800 border border-amber-300" : "bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100" %>">
+                        <i id="bookmarkStudyIcon" class="<%= studyBookmarked ? "fas" : "far" %> fa-bookmark"></i>
+                        <span id="bookmarkStudyText"><%= studyBookmarked ? "Saved to Reading List" : "Save Study" %></span>
+                    </button>
+                    <a href="${pageContext.request.contextPath}/experiment/report/<%= com.omrs.util.HtmlUtil.esc(citeId) %>"
+                       class="w-full px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition">
+                        <i class="fas fa-print"></i>Printable Lab Report (PDF)
+                    </a>
+                    <a href="${pageContext.request.contextPath}/experiment/export/<%= com.omrs.util.HtmlUtil.esc(citeId) %>"
+                       class="w-full px-4 py-2.5 rounded-xl bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 text-sm font-semibold inline-flex items-center justify-center gap-2 transition">
+                        <i class="fas fa-file-csv"></i>Export CSV Data
+                    </a>
+                    <a href="${pageContext.request.contextPath}/saved-studies"
+                       class="block text-center text-xs font-semibold text-purple-700 hover:underline pt-1">
+                        View All Saved Studies <i class="fas fa-arrow-right ml-1"></i>
+                    </a>
                 </div>
+
+                <!-- Interactive Citation Generator Card -->
+                <div class="glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                            <i class="fas fa-quote-left mr-2 text-purple-600"></i>Cite This Study
+                        </h3>
+                        <button type="button" onclick="copyRepoCitation()"
+                                class="px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-700 text-xs font-bold inline-flex items-center gap-1 transition">
+                            <i class="fas fa-copy"></i><span id="repoCiteCopyLabel">Copy</span>
+                        </button>
+                    </div>
+                    <div class="flex gap-1.5 mb-3">
+                        <button type="button" class="repo-cite-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-700 text-white" data-style="apa" onclick="setRepoCitationStyle('apa')">APA 7th</button>
+                        <button type="button" class="repo-cite-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200" data-style="ieee" onclick="setRepoCitationStyle('ieee')">IEEE</button>
+                        <button type="button" class="repo-cite-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200" data-style="bibtex" onclick="setRepoCitationStyle('bibtex')">BibTeX</button>
+                    </div>
+                    <pre id="repoCitationBox"
+                         data-id="<%= com.omrs.util.HtmlUtil.esc(citeId) %>"
+                         data-author="<%= com.omrs.util.HtmlUtil.esc(citeAuthor) %>"
+                         data-title="<%= com.omrs.util.HtmlUtil.esc(citeTitle) %>"
+                         data-material="<%= com.omrs.util.HtmlUtil.esc(citeMat) %>"
+                         data-year="<%= com.omrs.util.HtmlUtil.esc(citeYear) %>"
+                         data-date="<%= com.omrs.util.HtmlUtil.esc(citeDate) %>"
+                         class="bg-slate-900 rounded-xl p-4 text-slate-100 text-xs leading-relaxed font-mono whitespace-pre-wrap overflow-x-auto"></pre>
+                </div>
+
+                <script>
+                    function buildRepoCitation(style) {
+                        const box = document.getElementById('repoCitationBox');
+                        if (!box) return '';
+                        const id = box.getAttribute('data-id') || '';
+                        const author = box.getAttribute('data-author') || 'Unknown';
+                        const title = box.getAttribute('data-title') || '';
+                        const material = box.getAttribute('data-material') || '';
+                        const year = box.getAttribute('data-year') || '2026';
+                        const date = box.getAttribute('data-date') || year;
+                        const url = window.location.href;
+                        if (style === 'ieee') {
+                            return author + ', "' + title + '," Optical Materials Research System (OMRS) Repository, Universiti Malaysia Terengganu, Record ' + id + ', ' + date + '. [Online]. Available: ' + url;
+                        }
+                        if (style === 'bibtex') {
+                            const key = ('omrs_' + id).replace(/[^a-zA-Z0-9_]/g, '_').toLowerCase();
+                            return '@misc{' + key + ',\n  author       = {' + author + '},\n  title        = {{' + title + '}},\n  year         = {' + year + '},\n  howpublished = {OMRS Optical Materials Repository, Universiti Malaysia Terengganu},\n  note         = {Material: ' + material + '; Record ID: ' + id + '},\n  url          = {' + url + '}\n}';
+                        }
+                        return author + '. (' + year + '). ' + title + ' [' + material + ' dataset, Record ' + id + ']. Optical Materials Research System (OMRS), Universiti Malaysia Terengganu. ' + url;
+                    }
+
+                    function setRepoCitationStyle(style) {
+                        document.querySelectorAll('.repo-cite-tab').forEach(function(btn) {
+                            const active = btn.getAttribute('data-style') === style;
+                            btn.className = active
+                                ? 'repo-cite-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-700 text-white'
+                                : 'repo-cite-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200';
+                        });
+                        const box = document.getElementById('repoCitationBox');
+                        if (box) box.textContent = buildRepoCitation(style);
+                    }
+
+                    function copyRepoCitation() {
+                        const box = document.getElementById('repoCitationBox');
+                        const lbl = document.getElementById('repoCiteCopyLabel');
+                        if (!box) return;
+                        navigator.clipboard.writeText(box.textContent).then(function() {
+                            if (lbl) {
+                                lbl.textContent = 'Copied!';
+                                setTimeout(function() { lbl.textContent = 'Copy'; }, 1800);
+                            }
+                        });
+                    }
+
+                    async function toggleStudyBookmark(expId) {
+                        const btn = document.getElementById('bookmarkStudyBtn');
+                        const icon = document.getElementById('bookmarkStudyIcon');
+                        const text = document.getElementById('bookmarkStudyText');
+                        if (!btn) return;
+                        btn.disabled = true;
+                        try {
+                            const params = new URLSearchParams();
+                            params.append('experimentId', expId);
+                            const res = await fetch('${pageContext.request.contextPath}/api/bookmarks/toggle', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                                body: params.toString()
+                            });
+                            const data = await res.json();
+                            if (res.ok && data.success) {
+                                const saved = !!data.bookmarked;
+                                btn.className = 'w-full px-4 py-2.5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition '
+                                    + (saved ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100');
+                                icon.className = (saved ? 'fas' : 'far') + ' fa-bookmark';
+                                text.textContent = saved ? 'Saved to Reading List' : 'Save Study';
+                            }
+                        } catch (e) {
+                            console.error(e);
+                        } finally {
+                            btn.disabled = false;
+                        }
+                    }
+
+                    setRepoCitationStyle('apa');
+                </script>
 
                 <!-- Related Experiments -->
                 <% if (relatedExperiments != null && !relatedExperiments.isEmpty()) { %>
